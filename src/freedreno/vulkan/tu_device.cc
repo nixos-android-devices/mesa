@@ -301,6 +301,10 @@ get_device_extensions(const struct tu_physical_device *device,
       .KHR_external_memory = true,
 #ifndef _WIN32
       .KHR_external_memory_fd = true,
+#else
+      /* The vdrm WDDM backend exports the D3DKMT allocation handle; the UMD
+       * passes it back to the KMD as D3DDDI_ALLOCATIONINFO2.hAllocation. */
+      .KHR_external_memory_win32 = true,
 #endif
       .KHR_external_semaphore = true,
 #ifndef _WIN32
@@ -4678,6 +4682,33 @@ tu_GetMemoryFdPropertiesKHR(VkDevice _device,
       (1 << device->physical_device->memory.non_lazy_type_count) - 1;
    return VK_SUCCESS;
 }
+
+#ifdef VK_USE_PLATFORM_WIN32_KHR
+VKAPI_ATTR VkResult VKAPI_CALL
+tu_GetMemoryWin32HandleKHR(VkDevice _device,
+                           const VkMemoryGetWin32HandleInfoKHR *pGetWin32HandleInfo,
+                           HANDLE *pHandle)
+{
+   VK_FROM_HANDLE(tu_device, device, _device);
+   VK_FROM_HANDLE(tu_device_memory, memory, pGetWin32HandleInfo->memory);
+
+   assert(pGetWin32HandleInfo->sType ==
+          VK_STRUCTURE_TYPE_MEMORY_GET_WIN32_HANDLE_INFO_KHR);
+
+   if (pGetWin32HandleInfo->handleType !=
+       VK_EXTERNAL_MEMORY_HANDLE_TYPE_OPAQUE_WIN32_KMT_BIT)
+      return vk_error(device, VK_ERROR_INVALID_EXTERNAL_HANDLE);
+
+   const uint32_t kmt = tu_bo_get_platform_handle(device, memory->bo);
+   if (!kmt)
+      return vk_error(device, VK_ERROR_INVALID_EXTERNAL_HANDLE);
+
+   /* A KMT handle is the D3DKMT allocation handle itself, not an NT handle:
+    * the UMD hands the value straight to the KMD. */
+   *pHandle = (HANDLE)(uintptr_t)kmt;
+   return VK_SUCCESS;
+}
+#endif
 
 VKAPI_ATTR void VKAPI_CALL
 tu_GetPhysicalDeviceMultisamplePropertiesEXT(

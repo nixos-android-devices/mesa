@@ -1407,6 +1407,9 @@ add_gpus([
 add_gpus([
         GPUId(chip_id=0xffff44050000, name="Adreno (TM) 830"),
         GPUId(chip_id=0x44050001, name="Adreno (TM) 830"), # KGSL
+        # SM8750 reports the fused chip id 0xe844050001 through MSM_PARAM_CHIP_ID
+        # (fuse bits 47:32, patch 1); the wildcard entry above only covers patch 0.
+        GPUId(chip_id=0xffff44050001, name="Adreno (TM) 830"), # virtio guest, fused + patch 1
     ], A6xxGPUInfo(
         CHIP.A8XX,
         [a7xx_base, a7xx_gen3, a8xx_base, a8xx_gen1],

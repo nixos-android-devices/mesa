@@ -174,6 +174,16 @@ tu_bo_export_dmabuf(struct tu_device *dev, struct tu_bo *bo)
    return dev->instance->knl->bo_export_dmabuf(dev, bo);
 }
 
+#ifdef _WIN32
+uint32_t
+tu_bo_get_platform_handle(struct tu_device *dev, struct tu_bo *bo)
+{
+   if (!dev->instance->knl->bo_get_platform_handle)
+      return 0;
+   return dev->instance->knl->bo_get_platform_handle(dev, bo);
+}
+#endif
+
 void
 tu_bo_finish(struct tu_device *dev, struct tu_bo *bo)
 {

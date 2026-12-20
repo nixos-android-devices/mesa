@@ -56,6 +56,9 @@ struct vdrm_device_funcs {
    int (*bo_wait)(struct vdrm_device *vdev, uint32_t handle);
    void *(*bo_map)(struct vdrm_device *vdev, uint32_t handle, size_t size, void *placed_addr);
    int (*bo_export_dmabuf)(struct vdrm_device *vdev, uint32_t handle);
+   /* Platform (WDDM KMT, i.e. D3DDDI_ALLOCATIONINFO2.hAllocation) handle for a
+    * vdrm BO, or 0 when the backend has no shareable platform handle. */
+   uint32_t (*bo_get_platform_handle)(struct vdrm_device *vdev, uint32_t handle);
    void (*bo_close)(struct vdrm_device *vdev, uint32_t handle);
 
    void (*close)(struct vdrm_device *vdev);
@@ -227,6 +230,14 @@ static inline int
 vdrm_bo_export_dmabuf(struct vdrm_device *vdev, uint32_t handle)
 {
    return vdev->funcs->bo_export_dmabuf(vdev, handle);
+}
+
+static inline uint32_t
+vdrm_bo_get_platform_handle(struct vdrm_device *vdev, uint32_t handle)
+{
+   if (!vdev->funcs->bo_get_platform_handle)
+      return 0;
+   return vdev->funcs->bo_get_platform_handle(vdev, handle);
 }
 
 static inline void

@@ -233,7 +233,9 @@ libvulkan_freedreno = shared_library(
   c_args : [no_override_init_args, tu_flags, soong_compat_c_args],
   cpp_args : [tu_cpp_args, tu_flags, soong_compat_cpp_args],
   gnu_symbol_visibility : 'hidden',
-  link_args : [vulkan_icd_link_args, ld_args_bsymbolic, ld_args_gc_sections, ld_args_build_id],
+  link_args : [vulkan_icd_link_args, ld_args_bsymbolic, ld_args_gc_sections, ld_args_build_id,
+               '-Wl,-Bstatic', '-lwinpthread', '-Wl,-Bdynamic',
+               '-static-libgcc', '-static-libstdc++'],
   link_depends : vulkan_icd_link_depends,
   install : true,
 )

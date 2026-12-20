@@ -2258,6 +2258,15 @@ virtio_bo_export_dmabuf(struct tu_device *dev, struct tu_bo *bo)
    return vdrm_bo_export_dmabuf(dev->vdev->vdrm, bo->gem_handle);
 }
 
+#ifdef _WIN32
+static uint32_t
+virtio_bo_get_platform_handle(struct tu_device *dev, struct tu_bo *bo)
+{
+   MESA_TRACE_FUNC();
+   return vdrm_bo_get_platform_handle(dev->vdev->vdrm, bo->gem_handle);
+}
+#endif
+
 static VkResult
 virtio_bo_map(struct tu_device *dev, struct tu_bo *bo, void *placed_addr)
 {
@@ -2753,6 +2762,7 @@ static const struct tu_knl virtio_knl_funcs = {
 #ifdef _WIN32
       .bo_init_platform_alloc = virtio_bo_init_platform_alloc,
       .bo_init_shared = virtio_bo_init_shared,
+      .bo_get_platform_handle = virtio_bo_get_platform_handle,
 #endif
       .bo_export_dmabuf = virtio_bo_export_dmabuf,
       .bo_map = virtio_bo_map,

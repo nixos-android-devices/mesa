@@ -1661,6 +1661,27 @@ wddm_close(struct vdrm_device *vdev)
    dispatch_fini(&w->dispatch);
 }
 
+/* The vdrm BO handle is our 1-based alloc-table index; the entry's `kmt` is
+ * the D3DKMT allocation handle the KMD created (or, for runtime-owned shared
+ * allocations, the one the UMD's allocator minted). That is exactly the KMT
+ * handle a Vulkan memory export hands back. */
+static uint32_t
+wddm_bo_get_platform_handle(struct vdrm_device *vdev, uint32_t handle)
+{
+   struct vdrm_wddm *w = (struct vdrm_wddm *)vdev;
+   uint32_t kmt = 0;
+
+   if (handle == 0)
+      return 0;
+
+   simple_mtx_lock(&w->table_lock);
+   if (handle <= w->allocs_capacity && w->allocs[handle - 1].used)
+      kmt = w->allocs[handle - 1].kmt;
+   simple_mtx_unlock(&w->table_lock);
+
+   return kmt;
+}
+
 static const struct vdrm_device_funcs vdrm_wddm_funcs = {
    .execbuf_locked = wddm_execbuf_locked,
    .flush_locked = wddm_flush_locked,
@@ -1672,6 +1693,7 @@ static const struct vdrm_device_funcs vdrm_wddm_funcs = {
    .bo_wait = wddm_bo_wait,
    .bo_map = wddm_bo_map,
    .bo_export_dmabuf = wddm_bo_export_dmabuf,
+   .bo_get_platform_handle = wddm_bo_get_platform_handle,
    .bo_close = wddm_bo_close,
    .close = wddm_close,
 };

@@ -173,6 +173,8 @@ struct tu_knl {
                               VkMemoryPropertyFlags mem_property,
                               enum tu_bo_alloc_flags flags,
                               const char *name, void *hRTResource);
+   /* Platform (WDDM KMT) allocation handle for a BO, or 0 when none. */
+   uint32_t (*bo_get_platform_handle)(struct tu_device *dev, struct tu_bo *bo);
 #endif
    int (*bo_export_dmabuf)(struct tu_device *dev, struct tu_bo *bo);
    VkResult (*bo_alloc_lazy)(struct tu_device *dev, struct tu_bo *bo);
@@ -284,6 +286,11 @@ tu_bo_init_shared(struct tu_device *dev,
 
 int
 tu_bo_export_dmabuf(struct tu_device *dev, struct tu_bo *bo);
+
+#ifdef _WIN32
+uint32_t
+tu_bo_get_platform_handle(struct tu_device *dev, struct tu_bo *bo);
+#endif
 
 void
 tu_bo_finish(struct tu_device *dev, struct tu_bo *bo);
