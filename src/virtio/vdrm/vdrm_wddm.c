@@ -1431,9 +1431,29 @@ wddm_alloc_to_handle(struct vdrm_device *vdev, uint32_t platform_handle,
       return 0;
    }
 
-   /* 只接受 blob。3D allocation 的 backing 是 host 侧 GL 纹理，布局由 host 决定，
-    * 不能当成一块可由本进程自行排布的内存来用（那条路要 host 能导出 modifier，
-    * 当前 Android EGL/minigbm 都给不了）。 */
+   /* 3D allocation：背衬是 host 侧 GL 纹理，布局（modifier/plane/stride）由
+    * ResourceInfo 从 host 报出，allocation 本身由 UMD（pfnAllocateCb）持有。
+    * 这里只借用来跑 ccmd：插一个 imported 表项，bo_close 只摘表，销毁权留给
+    * UMD。size 取分配时报告的字节数，plane 布局由调用方按 info._3d 使用。 */
+   if (res_info.info.tag == VIRTIO_WDDM_ALLOCATE_3D_TAG) {
+      bytes = res_info.info._3d._3d.size;
+      if (!bytes)
+         bytes = res_info.info._3d.sizes[0];
+      if (!bytes)
+         return 0;
+
+      handle = table_insert(w, kmt, res_info.id, bytes, true, 0);
+      if (!handle)
+         return 0;
+
+      if (size)
+         *size = bytes;
+      WDDM_DEBUG("alloc_to_handle: imported 3D kmt=0x%x res_id=%u size=%llu -> handle=%u\n",
+                 kmt, res_info.id, (unsigned long long)bytes, handle);
+      return handle;
+   }
+
+   /* 其余类型只接受 blob。 */
    if (res_info.info.tag != VIRTIO_WDDM_ALLOCATE_BLOB_TAG) {
       WDDM_DEBUG("alloc_to_handle: kmt=0x%x is not a blob (tag=0x%016llx)\n",
                  kmt, (unsigned long long)res_info.info.tag);
